@@ -18,23 +18,15 @@ A standalone Angular PDF viewer powered by PDF.js. Display documents with select
 | Version | Angular | Status |
 | --- | --- | --- |
 | `2.0.0` | `^22.2.1` | Published on npm |
-| `3.0.0-next.0` | `^21.0.0 \|\| ^22.0.0` | In development; not published |
+| `3.0.0` | `^21.0.0 \|\| ^22.0.0` | Current stable API |
 
-The examples below describe the upcoming 3.x API. `npm install ng-pdf-renderer` installs the published release, which does not include `provideNgPdfRenderer()` or app-wide defaults.
-
-To try the upcoming version from this repository:
+The examples below use version 3.0.0. Install it in your Angular application:
 
 ```bash
-npm ci
-npm run build
-npm pack ./dist/ng-pdf-renderer
+npm install ng-pdf-renderer@3.0.0
 ```
 
-From your Angular application, install the resulting tarball using its actual path:
-
-```bash
-npm install /absolute/path/to/ng-pdf-renderer-3.0.0-next.0.tgz
-```
+Upgrading from 2.0.0? Follow the [migration guide](./projects/ng-pdf-renderer/README.md#migrating-from-200) to configure a self-hosted worker.
 
 ## Quick start
 
@@ -72,7 +64,7 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
-The worker must match your installed PDF.js version. The upcoming release has no automatic CDN fallback.
+The worker must match your installed PDF.js version. Version 3 has no automatic CDN fallback.
 
 ### 3. Display a document
 
@@ -135,7 +127,7 @@ Found a problem? [Open an issue](https://github.com/askinjohn/ng-pdf-renderer/is
 
 ## Release provenance
 
-The [release workflow](./.github/workflows/release.yml) builds and tests from the release tag and publishes with npm provenance. Before using it, the package owner must configure an npm trusted publisher for repository `askinjohn/ng-pdf-renderer`, workflow `release.yml`, and environment `npm`. Publishing is triggered only by a published GitHub release whose tag matches the package version; prereleases use the `next` tag. Existing `2.0.0` was published manually and is not retroactively attested.
+The [release workflow](./.github/workflows/release.yml) builds and tests from the release tag and publishes with npm provenance. It uses npm trusted publishing for repository `askinjohn/ng-pdf-renderer`, workflow `release.yml`, and environment `npm`. Publishing is triggered only by a published GitHub release whose tag matches the package version; prereleases use the `next` tag. Existing `2.0.0` was published manually and is not retroactively attested.
 
 ## License
 

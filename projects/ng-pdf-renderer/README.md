@@ -6,13 +6,13 @@ A standalone Angular PDF viewer powered by PDF.js, with navigation, selectable t
 
 ## Installation and compatibility
 
-This reference describes **unreleased `3.0.0-next.0`**, supporting Angular `^21.0.0 || ^22.0.0` and RxJS `^7.8.2`. The published `2.0.0` release requires Angular 22 and does not expose the new setup provider or authenticated source object.
-
-Until the prerelease is published, build this repository with `npm ci` and `npm run build`, then run `npm pack ./dist/ng-pdf-renderer`. Install the resulting tarball from your application's directory:
+Version **3.0.0** supports Angular `^21.0.0 || ^22.0.0` and RxJS `^7.8.2`.
 
 ```bash
-npm install /absolute/path/to/ng-pdf-renderer-3.0.0-next.0.tgz
+npm install ng-pdf-renderer@3.0.0
 ```
+
+Version 2.0.0 requires Angular 22 and does not expose the setup provider or authenticated source object. See [Migrating from 2.0.0](#migrating-from-200) when upgrading.
 
 Use current patched Angular releases in deployed applications. Rendering requires browser DOM and canvas APIs; SSR and hydration have not been verified.
 
