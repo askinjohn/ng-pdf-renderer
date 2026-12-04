@@ -1,6 +1,6 @@
 {
   "name": "ng-pdf-renderer",
-  "version": "3.0.0-next.0",
+  "version": "3.0.0",
   "description": "Standalone Angular PDF viewer with thumbnails, bookmarks, fillable forms, search, and password-protected PDF support.",
   "keywords": [
     "angular",
