@@ -13,43 +13,86 @@ A standalone Angular PDF viewer powered by PDF.js. Display documents with select
 - Password prompts for encrypted PDFs
 - Download and browser printing
 
-## Installation
+## Installation and compatibility
+
+| Version | Angular | Status |
+| --- | --- | --- |
+| `2.0.0` | `^22.2.1` | Published on npm |
+| `3.0.0-next.0` | `^21.0.0 \|\| ^22.0.0` | In development; not published |
+
+The examples below describe the upcoming 3.x API. `npm install ng-pdf-renderer` installs the published release, which does not include `provideNgPdfRenderer()` or app-wide defaults.
+
+To try the upcoming version from this repository:
 
 ```bash
-npm install ng-pdf-renderer
+npm ci
+npm run build
+npm pack ./dist/ng-pdf-renderer
 ```
 
-> Version 2.0.0 requires Angular `^22.2.1`. For earlier Angular versions, use a compatible previous release.
+From your Angular application, install the resulting tarball using its actual path:
+
+```bash
+npm install /absolute/path/to/ng-pdf-renderer-3.0.0-next.0.tgz
+```
 
 ## Quick start
 
-Import the standalone component and provide a PDF URL or `Uint8Array`:
+### 1. Copy the worker
+
+Append this object to your app's `build.options.assets` array in `angular.json`:
+
+```json
+{
+  "glob": "pdf.worker.min.mjs",
+  "input": "node_modules/pdfjs-dist/build",
+  "output": "assets/pdfjs"
+}
+```
+
+### 2. Configure the application
+
+Add the provider to your existing `app.config.ts`, alongside routing or other app providers:
+
+```typescript
+import { ApplicationConfig } from '@angular/core';
+import { provideNgPdfRenderer } from 'ng-pdf-renderer';
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideNgPdfRenderer({
+    workerSrc: new URL('assets/pdfjs/pdf.worker.min.mjs', document.baseURI).href,
+    defaults: {
+      height: '600px',
+      showControls: true,
+      renderForms: false,
+      showDownloadButton: false,
+      showPrintButton: false,
+    },
+  })],
+};
+```
+
+The worker must match your installed PDF.js version. The upcoming release has no automatic CDN fallback.
+
+### 3. Display a document
 
 ```typescript
 import { Component } from '@angular/core';
-import { PdfViewerComponent, type PdfOptions } from 'ng-pdf-renderer';
+import { PdfViewerComponent } from 'ng-pdf-renderer';
 
 @Component({
   selector: 'app-document',
   imports: [PdfViewerComponent],
-  template: `
-    <ng-pdf-viewer [src]="source" [options]="options" />
-  `,
+  template: `<ng-pdf-viewer [src]="source" />`,
 })
 export class DocumentComponent {
   source = '/documents/example.pdf';
-  options: PdfOptions = {
-    height: '600px',
-    showControls: true,
-    showThumbnails: true,
-    showOutline: true,
-  };
 }
 ```
 
-Serve your PDF at the specified URL. Documents hosted on another origin must allow CORS. The toolbar is hidden by default; set `showControls: true` to enable it.
+Serve your PDF at the specified URL. Cross-origin documents must allow CORS. You can also pass a `Uint8Array` or an [authenticated URL source](./projects/ng-pdf-renderer/README.md#authenticated-documents). No global viewer stylesheet is required.
 
-The PDF.js worker loads from a version-matched CDN by default. For offline use or a strict Content Security Policy, [serve the worker locally](./projects/ng-pdf-renderer/README.md#worker-configuration). No global viewer stylesheet is required.
+Individual viewers can override application defaults through `[options]`. Hiding download/print controls is a UI preference, not access control; enforce document authorization on your server.
 
 ## Documentation
 
@@ -66,7 +109,7 @@ npm start
 
 Open [localhost:4200/features](http://localhost:4200/features) to try forms, bookmarks, and encrypted PDFs. The encrypted sample password is `viewer-test`. Startup builds the local library and serves the demo with a local worker.
 
-To run both production builds and the browser tests:
+The workspace uses an Angular 21 compiler baseline. To run both production builds and the browser tests:
 
 ```bash
 npx playwright install chromium
@@ -75,11 +118,24 @@ npm run check
 
 You can set `CHROME_BIN` to an installed Chrome executable instead of downloading Chromium. For library changes, run `npm run watch` in a separate terminal; restart the demo if a rebuild interrupts package resolution.
 
+To check the built tarball in independent Angular consumers:
+
+```bash
+npm run check:consumer -- 21.0.0
+npm run check:consumer -- 22.0.0
+```
+
+These compatibility checks use minimum versions; use current patched Angular releases in deployed applications.
+
 See the [contributor guide](./AGENTS.md) for development guidance and the [configuration reference](./projects/ng-pdf-renderer/README.md#limitations) for current limitations.
 
 ## Support
 
 Found a problem? [Open an issue](https://github.com/askinjohn/ng-pdf-renderer/issues) with your Angular and package versions, browser, worker setup, and a minimal reproduction. Share only PDFs you have permission to make public.
+
+## Release provenance
+
+The [release workflow](./.github/workflows/release.yml) builds and tests from the release tag and publishes with npm provenance. Before using it, the package owner must configure an npm trusted publisher for repository `askinjohn/ng-pdf-renderer`, workflow `release.yml`, and environment `npm`. Publishing is triggered only by a published GitHub release whose tag matches the package version; prereleases use the `next` tag. Existing `2.0.0` was published manually and is not retroactively attested.
 
 ## License
 

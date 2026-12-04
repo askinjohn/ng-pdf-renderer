@@ -3,7 +3,7 @@ import { BehaviorSubject } from 'rxjs';
 // Import PDF.js library
 import * as pdfjsLib from 'pdfjs-dist';
 
-import { PdfPasswordRequest } from '../models/pdf-options.model';
+import { PdfPasswordRequest, PdfSource } from '../models/pdf-options.model';
 import { NgPdfRendererConfigService } from '../ng-pdf-renderer.config';
 
 /**
@@ -67,9 +67,6 @@ export class PdfService implements OnDestroy {
   private configService = inject(NgPdfRendererConfigService);
 
   constructor() {
-    // Automatically configure the worker source
-    this.configureWorkerSource();
-    
     // Initialize link service
     this.linkService = {
       setDocument: (pdfDocument: any) => {
@@ -114,32 +111,13 @@ export class PdfService implements OnDestroy {
     return this.pdfDocumentSubject.value;
   }
 
-  /**
-   * Configures the PDF.js worker source automatically
-   * This eliminates the need for users to manually copy worker files
-   */
-  private configureWorkerSource(): void {
-    if (this.configService.config.workerSrc) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = this.configService.config.workerSrc;
-      return;
+  private configureWorkerSource(override?: string): void {
+    const config = this.configService.config;
+    const source = override ?? config.defaults?.workerSrc ?? config.workerSrc;
+    if (!source?.trim()) {
+      throw new Error('PDF worker is not configured. Set workerSrc with provideNgPdfRenderer() or viewer options, and serve the matching PDF.js worker locally.');
     }
-    if (pdfjsLib.GlobalWorkerOptions.workerSrc) return;
-
-    // Get the current PDF.js version
-    const pdfVersion = pdfjsLib.version;
-    
-    // Detect major version to determine worker file name
-    const majorVersion = parseInt(pdfVersion.split('.')[0]);
-    
-    // PDF.js v4+ uses .mjs files, v3 and below use .min.js
-    const workerFile = majorVersion >= 4 ? 'pdf.worker.mjs' : 'pdf.worker.min.js';
-    
-    // CDN path to the worker file (using unpkg CDN)
-    const cdnWorkerSrc = `https://unpkg.com/pdfjs-dist@${pdfVersion}/build/${workerFile}`;
-    
-    //console.log(`PDF.js version ${pdfVersion} detected (v${majorVersion})`);    
-    //console.log(`Using PDF.js worker from CDN: ${cdnWorkerSrc}`);
-    pdfjsLib.GlobalWorkerOptions.workerSrc = cdnWorkerSrc;
+    pdfjsLib.GlobalWorkerOptions.workerSrc = source;
   }
 
   /**
@@ -147,7 +125,7 @@ export class PdfService implements OnDestroy {
    * @param src URL or binary data of the PDF
    * @returns Promise resolving to the loaded PDF document
    */
-  async loadDocument(src: string | Uint8Array): Promise<any> {
+  async loadDocument(src: PdfSource, workerSrc?: string): Promise<any> {
     const version = ++this.loadVersion;
     this.resetPasswordRequest();
     const previousTask = this.loadingTask;
@@ -158,9 +136,12 @@ export class PdfService implements OnDestroy {
     this.linkService.setDocument(null);
     await previousTask?.destroy();
     if (version !== this.loadVersion) throw new Error('PDF loading cancelled');
-    this.configureWorkerSource();
+    this.configureWorkerSource(workerSrc);
     const task = pdfjsLib.getDocument({
-      ...(typeof src === 'string' ? { url: src } : { data: src.slice() })
+      ...(typeof src === 'string' ? { url: src } : src instanceof Uint8Array ? { data: src.slice() } : {
+        url: src.url, httpHeaders: src.httpHeaders ? { ...src.httpHeaders } : undefined,
+        withCredentials: src.withCredentials ?? false
+      })
     });
     this.loadingTask = task;
     task.onPassword = (updatePassword: (password: string) => void, reason: number) => {

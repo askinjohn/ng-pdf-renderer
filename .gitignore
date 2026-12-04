@@ -157,3 +157,7 @@ ehthumbs.db
 Icon?
 # Browser test artifacts
 /.vitest/
+
+# Vitest browser failure artifacts
+/.vitest-attachments/
+**/__screenshots__/

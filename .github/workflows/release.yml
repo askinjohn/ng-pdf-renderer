@@ -1,0 +1,38 @@
+name: Publish npm release with provenance
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version: '24.15.0'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run check
+      - run: npm run check:consumer -- 21.0.0
+      - run: npm run check:consumer -- 22.0.0
+      - name: Verify release tag matches package version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: node -e "const p=require('./projects/ng-pdf-renderer/package.json'); if(process.env.RELEASE_TAG !== 'v'+p.version) throw new Error('Release tag must match package version'); if(p.version.includes('-') && process.env.PRERELEASE !== 'true') throw new Error('Prerelease versions must be marked prerelease');"
+      - name: Publish using npm trusted publishing
+        env:
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          if [ "$PRERELEASE" = "true" ]; then
+            npm publish ./dist/ng-pdf-renderer --access public --provenance --tag next
+          else
+            npm publish ./dist/ng-pdf-renderer --access public --provenance --tag latest
+          fi
