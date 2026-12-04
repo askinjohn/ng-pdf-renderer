@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — 3.0.0-next.0
+
+- Breaking: require explicit worker configuration; remove the automatic CDN fallback. Copy the matching `pdf.worker.min.mjs` into assets and configure it using `provideNgPdfRenderer({ workerSrc })`.
+- Add application-wide viewer defaults with per-viewer overrides.
+- Add `PdfUrlSource` for explicit HTTP headers and credentials; requests continue through PDF.js, not Angular interceptors.
+- Build against Angular 21 and validate packed consumers for Angular 21 and 22.
+- Add a release-tag workflow for npm trusted publishing and provenance; npm trusted-publisher setup is required before use.
+
+
 ## [2.0.0] - 2026-10-17
 
 - Breaking: target Angular 22.2 and PDF.js 6; Angular 19 consumers must stay on the previous release.

@@ -2,10 +2,11 @@ import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, OnChanges, S
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Subject, takeUntil } from 'rxjs';
 
+import { NgPdfRendererConfigService } from '../ng-pdf-renderer.config';
 import { PdfService } from '../services/pdf.service';
 import { PdfSidebarComponent } from './pdf-sidebar.component';
 import { PdfControlsComponent } from './pdf-controls.component';
-import { PdfOptions, PdfPasswordRequest } from '../models/pdf-options.model';
+import { PdfOptions, PdfPasswordRequest, PdfSource } from '../models/pdf-options.model';
 
 // Import PDF.js
 import * as pdfjsLib from 'pdfjs-dist';
@@ -24,9 +25,9 @@ let nextViewerId = 0;
   imports: [CommonModule, PdfControlsComponent, PdfSidebarComponent],  // Import dependencies
   template: `
     <!-- Main container with configurable dimensions -->
-    <div class="pdf-container" [style.width]="options?.width || '100%'" [style.height]="options?.height || '500px'">
+    <div class="pdf-container" [style.width]="options.width || '100%'" [style.height]="options.height || '500px'">
       <!-- Controls bar - conditionally shown based on options -->
-      @if (options?.showControls === true) { <ng-pdf-controls
+      @if (options.showControls === true) { <ng-pdf-controls
         [currentPage]="currentPage()"
         [totalPages]="totalPages()"
         [zoom]="zoom()"
@@ -319,8 +320,13 @@ let nextViewerId = 0;
 })
 export class PdfViewerComponent implements OnInit, OnDestroy, OnChanges {
   // Input properties
-  @Input() src!: string | Uint8Array;  // Source URL or binary data for the PDF
-  @Input() options?: PdfOptions;       // Configuration options
+  @Input() src!: PdfSource;  // Source URL or binary data for the PDF
+  private configService = inject(NgPdfRendererConfigService);
+  private viewerOptions: PdfOptions = { ...this.configService.config.defaults };
+  @Input() set options(value: PdfOptions | undefined) {
+    this.viewerOptions = { ...this.configService.config.defaults, ...value };
+  }
+  get options(): PdfOptions { return this.viewerOptions; }
 
   // Output events
   @Output() pageChange = new EventEmitter<number>();          // Emitted when page changes
@@ -403,13 +409,13 @@ export class PdfViewerComponent implements OnInit, OnDestroy, OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     if (!this.initialized) return;
     if (changes['src']) {
-      this.autoFit = this.options?.autoFit !== false && !this.options?.initialZoom;
+      this.autoFit = this.options.autoFit !== false && !this.options.initialZoom;
       void this.loadDocument();
     } else if (changes['options']) {
-      this.autoFit = this.options?.autoFit !== false && !this.options?.initialZoom;
-      this.thumbnailsVisible.set(this.options?.showThumbnails === true);
-      this.outlineVisible.set(this.options?.showOutline === true);
-      if (this.options?.initialZoom) this.pdfService.setZoom(this.options.initialZoom);
+      this.autoFit = this.options.autoFit !== false && !this.options.initialZoom;
+      this.thumbnailsVisible.set(this.options.showThumbnails === true);
+      this.outlineVisible.set(this.options.showOutline === true);
+      if (this.options.initialZoom) this.pdfService.setZoom(this.options.initialZoom);
       if (this.pdfService.getCurrentDocument()) void this.renderAllPages();
     }
   }
@@ -432,7 +438,7 @@ export class PdfViewerComponent implements OnInit, OnDestroy, OnChanges {
     this.initialized = true;
     this.pdfService.passwordRequest$.pipe(takeUntil(this.destroy$)).subscribe(request => this.passwordRequest.set(request));
     this.pdfService.pdfDocument$.pipe(takeUntil(this.destroy$)).subscribe(document => this.pdfDocument.set(document));
-    this.autoFit = this.options?.autoFit !== false && !this.options?.initialZoom;
+    this.autoFit = this.options.autoFit !== false && !this.options.initialZoom;
     this.pdfService.getLinkService().setViewer({
       scrollPageIntoView: ({ pageNumber }: { pageNumber: number }) => this.onPageChange(pageNumber)
     });
@@ -450,7 +456,7 @@ export class PdfViewerComponent implements OnInit, OnDestroy, OnChanges {
 
 
     // Apply initial options if provided
-    if (this.options?.initialZoom) {
+    if (this.options.initialZoom) {
 
       this.zoom.set(this.options.initialZoom);
       this.pdfService.setZoom(this.options.initialZoom);
@@ -460,7 +466,7 @@ export class PdfViewerComponent implements OnInit, OnDestroy, OnChanges {
       this.pdfService.setZoom(1.0);
     }
 
-    if (this.options?.initialPage) {
+    if (this.options.initialPage) {
 
       this.currentPage.set(this.options.initialPage);
       this.pdfService.setCurrentPage(this.options.initialPage);
@@ -535,8 +541,8 @@ export class PdfViewerComponent implements OnInit, OnDestroy, OnChanges {
     this.canvasContainer.nativeElement.innerHTML = '';
     this.pdfDocument.set(null);
     this.formRevision.set(0);
-    this.thumbnailsVisible.set(this.options?.showThumbnails === true);
-    this.outlineVisible.set(this.options?.showOutline === true);
+    this.thumbnailsVisible.set(this.options.showThumbnails === true);
+    this.outlineVisible.set(this.options.showOutline === true);
     if (!this.src) {
       await this.pdfService.clearDocument();
       this.loading.set(false);
@@ -544,17 +550,16 @@ export class PdfViewerComponent implements OnInit, OnDestroy, OnChanges {
       return;
     }
 
-    if (this.options?.workerSrc) pdfjsLib.GlobalWorkerOptions.workerSrc = this.options.workerSrc;
     this.searchText = '';
     this.loading.set(true);
     this.error.set(null);
-    this.pdfService.setZoom(this.options?.initialZoom || 1);
+    this.pdfService.setZoom(this.options.initialZoom || 1);
 
     //console.log(`Loading PDF from source: ${typeof this.src === 'string' ? this.src : 'Binary data'}`);
 
     try {
       // Use service to load the document
-      const pdfDocument = await this.pdfService.loadDocument(this.src);
+      const pdfDocument = await this.pdfService.loadDocument(this.src, this.options.workerSrc);
       //console.log('PDF document loaded successfully!', pdfDocument);
       if (this.destroyed || version !== this.loadVersion) return;
       this.pdfDocument.set(pdfDocument);
@@ -565,7 +570,7 @@ export class PdfViewerComponent implements OnInit, OnDestroy, OnChanges {
       //console.log(`Total pages: ${pdfDocument.numPages}`);
 
       // Set current page to 1 or initialPage
-      const initialPage = Math.max(1, Math.min(pdfDocument.numPages, Math.floor(this.options?.initialPage || 1)));
+      const initialPage = Math.max(1, Math.min(pdfDocument.numPages, Math.floor(this.options.initialPage || 1)));
       this.currentPage.set(initialPage);
       this.pdfService.setCurrentPage(initialPage);
 
@@ -809,7 +814,7 @@ export class PdfViewerComponent implements OnInit, OnDestroy, OnChanges {
         canvas,
         canvasContext: context,
         viewport: viewport,
-        annotationMode: this.options?.renderAnnotationLayer !== false && this.options?.renderForms !== false
+        annotationMode: this.options.renderAnnotationLayer !== false && this.options.renderForms !== false
           ? pdfjsLib.AnnotationMode.ENABLE_FORMS : pdfjsLib.AnnotationMode.ENABLE
       });
 
@@ -818,7 +823,7 @@ export class PdfViewerComponent implements OnInit, OnDestroy, OnChanges {
       if (this.destroyed || version !== this.renderVersion) return;
 
       // 2. Setup Text Layer (if enabled)
-      if (this.options?.enableTextSelection !== false && this.options?.renderTextLayer !== false) {
+      if (this.options.enableTextSelection !== false && this.options.renderTextLayer !== false) {
         const textContent = await page.getTextContent();
         if (this.destroyed || version !== this.renderVersion) return;
         const textLayerDiv = document.createElement('div');
@@ -875,7 +880,7 @@ export class PdfViewerComponent implements OnInit, OnDestroy, OnChanges {
         });
       }
       // 3. Setup Annotation Layer (if enabled)
-      if (this.options?.renderAnnotationLayer !== false) {
+      if (this.options.renderAnnotationLayer !== false) {
         const annotationLayerDiv = document.createElement('div');
         annotationLayerDiv.className = 'annotationLayer';
         annotationLayerDiv.style.position = 'absolute';
@@ -890,7 +895,7 @@ export class PdfViewerComponent implements OnInit, OnDestroy, OnChanges {
         const annotations = await page.getAnnotations();
         if (this.destroyed || version !== this.renderVersion) return;
 
-        if (this.options?.renderForms !== false) {
+        if (this.options.renderForms !== false) {
           const widgets = annotations.filter((annotation: any) => annotation.subtype === 'Widget' && !annotation.pushButton && annotation.fieldType !== 'Sig')
             .map((annotation: any) => ({ ...annotation, originalFieldName: annotation.fieldName, textContent: pdfDocument.annotationStorage.has(annotation.id) ? undefined : annotation.textContent, id: this.formIdPrefix + annotation.id, fieldName: this.formIdPrefix + annotation.fieldName }));
           if (widgets.length) {

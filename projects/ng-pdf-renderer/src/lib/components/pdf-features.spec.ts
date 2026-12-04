@@ -1,3 +1,4 @@
+import { NgPdfRendererConfigService } from '../ng-pdf-renderer.config';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -27,6 +28,7 @@ async function createViewer(source: Uint8Array, panels = false) {
 }
 
 describe('PDF viewer features with real PDF fixtures', () => {
+  beforeEach(() => TestBed.inject(NgPdfRendererConfigService).setConfig({ workerSrc: '/test-worker.mjs' }));
   beforeAll(async () => {
     (globalThis as any).pdfjsWorker = await import('pdfjs-dist/build/pdf.worker.mjs');
   });

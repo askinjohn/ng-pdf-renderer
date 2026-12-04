@@ -29,7 +29,7 @@ export interface PdfOptions {
   enableTextSelection?: boolean; // Whether to allow text selection in the document
 
   // Advanced options (automatically configured, only set if you need to override)
-  workerSrc?: string;          // Path to a matching pdf.worker.mjs file (automatically detected or uses CDN)
+  workerSrc?: string;          // Explicit URL to a matching self-hosted PDF.js worker
 }
 
 export interface PdfOutlineItem {
@@ -42,3 +42,12 @@ export interface PdfOutlineItem {
 export interface PdfPasswordRequest {
   incorrect: boolean;
 }
+
+/** Authenticated URL loading through PDF.js (not Angular HttpClient). */
+export interface PdfUrlSource {
+  url: string;
+  httpHeaders?: Record<string, string>;
+  withCredentials?: boolean;
+}
+
+export type PdfSource = string | Uint8Array | PdfUrlSource;

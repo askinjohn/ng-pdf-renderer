@@ -1,5 +1,5 @@
-import { beforeAll, describe, expect, it } from 'vitest';
-import { ElementRef } from '@angular/core';
+import { NgPdfRendererConfigService } from '../ng-pdf-renderer.config';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import * as pdfjs from 'pdfjs-dist';
 import { PdfService } from '../services/pdf.service';
@@ -30,13 +30,16 @@ function samplePdf(): Uint8Array {
 }
 
 describe('Real PDF rendering', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [PdfService] });
+    TestBed.inject(NgPdfRendererConfigService).setConfig({ workerSrc: '/test-worker.mjs' });
+  });
   beforeAll(async () => {
     // Run PDF.js's worker implementation locally, without a CDN dependency in tests.
     (globalThis as any).pdfjsWorker = await import('pdfjs-dist/build/pdf.worker.mjs');
   });
 
   it('loads binary input without detaching it and renders canvas plus selectable text', async () => {
-    TestBed.configureTestingModule({ providers: [PdfService] });
     const service = TestBed.inject(PdfService);
     const input = samplePdf();
     const originalLength = input.length;
@@ -45,16 +48,14 @@ describe('Real PDF rendering', () => {
     expect(input.length).toBe(originalLength);
     const fixture = TestBed.createComponent(PdfViewerComponent);
     const viewer = fixture.componentInstance;
-    const localService = fixture.debugElement.injector.get(PdfService);
-    await localService.loadDocument(input);
-    viewer.canvasContainer = new ElementRef(document.createElement('div'));
-    const page = document.createElement('div');
-    page.className = 'pdf-page';
-    page.style.position = 'relative';
-    page.style.width = '300px';
-    page.style.height = '400px';
-    fixture.nativeElement.appendChild(page);
-    await (viewer as any).renderPageContent(page, 1, 1);
+    fixture.componentRef.setInput('src', input);
+    fixture.componentRef.setInput('options', { autoFit: false, initialZoom: 1 });
+    fixture.autoDetectChanges();
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => expect(root.querySelector('.textLayer')?.textContent).toContain('Hello Angular PDF'));
+    const page = root.querySelector<HTMLElement>('.pdf-page')!;
+    await vi.waitFor(() => expect(page.querySelector('a')).not.toBeNull());
     const canvas = page.querySelector('canvas')!;
     expect(canvas.width).toBeGreaterThan(0);
     expect(page.querySelector('.textLayer')?.textContent).toContain('Hello Angular PDF');
@@ -67,20 +68,19 @@ describe('Real PDF rendering', () => {
     expect(getComputedStyle(link.parentElement!).zIndex).toBe('11');
     expect(getComputedStyle(link).pointerEvents).toBe('auto');
 
-    viewer.rotation.set(90);
-    page.style.width = '400px';
-    page.style.height = '300px';
-    await (viewer as any).renderPageContent(page, 1, 1);
-    const rotatedText = page.querySelector('.textLayer span')!.getBoundingClientRect();
-    const pageBounds = page.getBoundingClientRect();
+    viewer.onRotationChange(90);
+    await vi.waitFor(() => expect(root.querySelector('.textLayer')?.getAttribute('data-main-rotation')).toBe('90'));
+    const rotatedPage = root.querySelector<HTMLElement>('.pdf-page')!;
+    const rotatedText = rotatedPage.querySelector('.textLayer span')!.getBoundingClientRect();
+    const pageBounds = rotatedPage.getBoundingClientRect();
     expect(rotatedText.left).toBeGreaterThanOrEqual(pageBounds.left);
     expect(rotatedText.right).toBeLessThanOrEqual(pageBounds.right);
     expect(rotatedText.top).toBeGreaterThanOrEqual(pageBounds.top);
     expect(rotatedText.bottom).toBeLessThanOrEqual(pageBounds.bottom);
 
-    viewer.options = { renderTextLayer: false };
-    await (viewer as any).renderPageContent(page, 1, 1);
-    expect(page.querySelector('.textLayer')).toBeNull();
+    fixture.componentRef.setInput('options', { autoFit: false, renderTextLayer: false });
+    await fixture.whenStable();
+    await vi.waitFor(() => expect(root.querySelector('.textLayer')).toBeNull());
     fixture.destroy();
     await service.clearDocument();
   });

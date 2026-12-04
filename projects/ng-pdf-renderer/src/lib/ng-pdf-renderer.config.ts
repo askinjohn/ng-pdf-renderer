@@ -1,37 +1,33 @@
-import { Injectable } from '@angular/core';
+import { EnvironmentProviders, Injectable, InjectionToken, inject, makeEnvironmentProviders } from '@angular/core';
+import { PdfOptions } from './models/pdf-options.model';
 
-/**
- * Configuration options for NgPdfRenderer
- */
+/** Application-wide settings. Configure before creating a viewer. */
 export interface NgPdfRendererConfig {
-  /**
-   * Custom worker URL (optional, automatically detected if not provided)
-   */
+  /** Explicit URL to a self-hosted worker matching the installed PDF.js version. */
   workerSrc?: string;
+  /** Viewer options; each viewer's options take precedence. */
+  defaults?: PdfOptions;
 }
 
-/**
- * Service for global configuration of NgPdfRenderer
- * Allows application-wide settings to be applied
- */
-@Injectable({
-  providedIn: 'root'
-})
+const NG_PDF_RENDERER_CONFIG = new InjectionToken<NgPdfRendererConfig>('NG_PDF_RENDERER_CONFIG', {
+  providedIn: 'root', factory: () => ({})
+});
+
+/** Configure the library in application providers without an initializer. */
+export function provideNgPdfRenderer(config: NgPdfRendererConfig): EnvironmentProviders {
+  return makeEnvironmentProviders([
+    { provide: NG_PDF_RENDERER_CONFIG, useValue: { ...config, defaults: { ...config.defaults } } }
+  ]);
+}
+
+@Injectable({ providedIn: 'root' })
 export class NgPdfRendererConfigService {
-  private _config: NgPdfRendererConfig = {};
+  private _config = inject(NG_PDF_RENDERER_CONFIG);
 
-  /**
-   * Get the current configuration
-   */
-  get config(): NgPdfRendererConfig {
-    return this._config;
-  }
+  get config(): NgPdfRendererConfig { return this._config; }
 
-  /**
-   * Set the configuration for NgPdfRenderer
-   * @param config Configuration options
-   */
+  /** Legacy setup API; call before creating a viewer. */
   setConfig(config: NgPdfRendererConfig): void {
-    this._config = { ...this._config, ...config };
+    this._config = { ...this._config, ...config, defaults: { ...this._config.defaults, ...config.defaults } };
   }
 }

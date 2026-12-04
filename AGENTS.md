@@ -2,7 +2,7 @@
 
 ## Scope and release state
 
-This is an Angular 22.2 workspace containing the 2.0.0 library (published to npm) and a demo. Read README.md and the limitations in projects/ng-pdf-renderer/README.md before changing behavior. The published npm package may differ from this source. Keep changes scoped; preserve existing uncommitted work.
+This workspace builds against Angular 21 as the lowest supported compiler major and prepares 3.0.0-next.0 for Angular 21/22 consumers. Version 2.0.0 is published to npm. Read README.md and the limitations in projects/ng-pdf-renderer/README.md before changing behavior. The published npm package may differ from this source. Keep changes scoped; preserve existing uncommitted work.
 
 ## Entry points
 
@@ -34,3 +34,5 @@ Use existing Angular standalone components and signals. Preserve public API comp
 <!-- beacon:start -->
 When implementing an agreed change, use Beacon sync_project if available to publish a short plan with stable project/task keys. Batch meaningful status transitions with update_tasks. Include only concise task metadata; never send code, diffs, commands, output, secrets, or reasoning. Omit unknown identity/progress values. Reporter failure must not stop implementation, and do not repeatedly retry an unavailable reporter.
 <!-- beacon:end -->
+
+Package compatibility checks: build the library, then run `npm run check:consumer -- 21.0.0` and `npm run check:consumer -- 22.0.0`. These install the actual tarball in isolated apps without peer overrides. Keep explicit worker configuration mandatory and preserve per-viewer overrides of app defaults.
