@@ -86,6 +86,10 @@ Serve your PDF at the specified URL. Cross-origin documents must allow CORS. You
 
 Individual viewers can override application defaults through `[options]`. Hiding download/print controls is a UI preference, not access control; enforce document authorization on your server.
 
+## Zone.js compatibility
+
+The development source includes a fix planned for **3.0.1** for `Promise.try is not a function` during PDF loading with Zone.js. It adds the missing method to the current Promise constructor immediately before document operations, preserving existing implementations. No app-level shim is needed with the fix. Published 3.0.0 does not include it.
+
 ## Documentation
 
 See the [configuration reference](./projects/ng-pdf-renderer/README.md) for options, events, worker setup, and supported PDF features.
@@ -116,6 +120,8 @@ To check the built tarball in independent Angular consumers:
 npm run check:consumer -- 21.0.0
 npm run check:consumer -- 22.0.0
 ```
+
+To build a Zone-based consumer, supply a supported Zone.js version as the second argument, for example `npm run check:consumer -- 22.0.0 0.16.3`. CI builds zoneless consumers and consumers with Zone.js 0.15.1/0.16.0/0.16.3. A browser regression test covers PDF loading when the Zone-aware Promise lacks `try`.
 
 These compatibility checks use minimum versions; use current patched Angular releases in deployed applications.
 

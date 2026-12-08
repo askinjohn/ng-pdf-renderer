@@ -4,6 +4,7 @@ import { BehaviorSubject } from 'rxjs';
 import * as pdfjsLib from 'pdfjs-dist';
 
 import { PdfPasswordRequest, PdfSource } from '../models/pdf-options.model';
+import { ensurePromiseTry } from '../compat/promise-try';
 import { NgPdfRendererConfigService } from '../ng-pdf-renderer.config';
 
 /**
@@ -126,6 +127,8 @@ export class PdfService implements OnDestroy {
    * @returns Promise resolving to the loaded PDF document
    */
   async loadDocument(src: PdfSource, workerSrc?: string): Promise<any> {
+    // Check at use time: Zone.js can replace Promise after library module imports.
+    ensurePromiseTry();
     const version = ++this.loadVersion;
     this.resetPasswordRequest();
     const previousTask = this.loadingTask;

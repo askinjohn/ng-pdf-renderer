@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — 3.0.1
+
+- Fix PDF.js loading when ZoneAwarePromise does not implement `Promise.try`. Install a feature-detected fallback immediately before PDF.js document operations; existing implementations are preserved.
+- Add coverage for synchronous throws, thenable adoption, Promise subclass receivers and Zone-based rendering.
+- Extend consumer builds to Zone.js 0.15.1, 0.16.0 and 0.16.3, including a missing-native-method fixture.
+
+
 ## [3.0.0] - 2026-12-04
 
 - Breaking: require explicit worker configuration; remove the automatic CDN fallback. Copy the matching `pdf.worker.min.mjs` into assets and configure it using `provideNgPdfRenderer({ workerSrc })`.

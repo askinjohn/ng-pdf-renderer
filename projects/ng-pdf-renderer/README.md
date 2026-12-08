@@ -16,6 +16,10 @@ Version 2.0.0 requires Angular 22 and does not expose the setup provider or auth
 
 Use current patched Angular releases in deployed applications. Rendering requires browser DOM and canvas APIs; SSR and hydration have not been verified.
 
+## Zone.js compatibility
+
+A compatibility fix planned for **3.0.1** handles Zone.js environments where `ZoneAwarePromise` lacks `Promise.try`, which PDF.js 6 uses. The library checks the current Promise constructor immediately before PDF document operations and adds the method only if absent. Native or existing implementations are preserved; no manual shim or switch to zoneless Angular is required with the fix. Published 3.0.0 does not contain this fix.
+
 ## Application setup
 
 Configure the worker once using the [asset entry below](#worker-configuration), then register app-wide defaults:
