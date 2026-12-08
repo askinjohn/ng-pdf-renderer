@@ -18,12 +18,12 @@ A standalone Angular PDF viewer powered by PDF.js. Display documents with select
 | Version | Angular | Status |
 | --- | --- | --- |
 | `2.0.0` | `^22.2.1` | Published on npm |
-| `3.0.0` | `^21.0.0 \|\| ^22.0.0` | Current stable API |
+| `3.0.1` | `^21.0.0 \|\| ^22.0.0` | Current stable API |
 
-The examples below use version 3.0.0. Install it in your Angular application:
+The examples below use version 3.0.1. Install it in your Angular application:
 
 ```bash
-npm install ng-pdf-renderer@3.0.0
+npm install ng-pdf-renderer@3.0.1
 ```
 
 Upgrading from 2.0.0? Follow the [migration guide](./projects/ng-pdf-renderer/README.md#migrating-from-200) to configure a self-hosted worker.
@@ -88,7 +88,7 @@ Individual viewers can override application defaults through `[options]`. Hiding
 
 ## Zone.js compatibility
 
-The development source includes a fix planned for **3.0.1** for `Promise.try is not a function` during PDF loading with Zone.js. It adds the missing method to the current Promise constructor immediately before document operations, preserving existing implementations. No app-level shim is needed with the fix. Published 3.0.0 does not include it.
+Version **3.0.1** fixes `Promise.try is not a function` during PDF loading with Zone.js. It adds the missing method to the current Promise constructor immediately before document operations, preserving existing implementations. No app-level shim is needed with the fix. If using 3.0.0 with Zone.js, upgrade to 3.0.1.
 
 ## Documentation
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — 3.0.1
+## [3.0.1] - 2026-12-08
 
 - Fix PDF.js loading when ZoneAwarePromise does not implement `Promise.try`. Install a feature-detected fallback immediately before PDF.js document operations; existing implementations are preserved.
 - Add coverage for synchronous throws, thenable adoption, Promise subclass receivers and Zone-based rendering.
