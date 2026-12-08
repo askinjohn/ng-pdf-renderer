@@ -6,15 +6,19 @@ A standalone Angular PDF viewer powered by PDF.js, with navigation, selectable t
 
 ## Installation and compatibility
 
-Version **3.0.0** supports Angular `^21.0.0 || ^22.0.0` and RxJS `^7.8.2`.
+Version **3.0.1** supports Angular `^21.0.0 || ^22.0.0` and RxJS `^7.8.2`.
 
 ```bash
-npm install ng-pdf-renderer@3.0.0
+npm install ng-pdf-renderer@3.0.1
 ```
 
 Version 2.0.0 requires Angular 22 and does not expose the setup provider or authenticated source object. See [Migrating from 2.0.0](#migrating-from-200) when upgrading.
 
 Use current patched Angular releases in deployed applications. Rendering requires browser DOM and canvas APIs; SSR and hydration have not been verified.
+
+## Zone.js compatibility
+
+Version **3.0.1** handles Zone.js environments where `ZoneAwarePromise` lacks `Promise.try`, which PDF.js 6 uses. The library checks the current Promise constructor immediately before PDF document operations and adds the method only if absent. Native or existing implementations are preserved; no manual shim or switch to zoneless Angular is required with the fix. Version 3.0.0 does not contain this fix; upgrade to 3.0.1 if affected.
 
 ## Application setup
 

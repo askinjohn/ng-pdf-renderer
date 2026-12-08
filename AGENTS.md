@@ -2,7 +2,7 @@
 
 ## Scope and release state
 
-This workspace builds against Angular 21 as the lowest supported compiler major and targets 3.0.0 for Angular 21/22 consumers. Releases use the provenance workflow; confirm npm tags before reporting a version as published. Read README.md and the limitations in projects/ng-pdf-renderer/README.md before changing behavior. The published npm package may differ from this source. Keep changes scoped; preserve existing uncommitted work.
+This workspace builds against Angular 21 as the lowest supported compiler major and targets 3.0.1 for Angular 21/22 consumers. Releases use the provenance workflow; confirm npm tags before reporting a version as published. Read README.md and the limitations in projects/ng-pdf-renderer/README.md before changing behavior. The published npm package may differ from this source. Keep changes scoped; preserve existing uncommitted work.
 
 ## Entry points
 
